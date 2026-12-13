@@ -1,0 +1,591 @@
+local URL = "https://pastebin.com/raw/jncKvmH7"
+
+local REPLACE_BLOCKED_IDS = {
+	["222585134"] = "139669042198393",
+	["566735124"] = "108332641933813",
+	["859289598"] = "120838650095309",
+	["367487765"] = "126068438829287",
+	["366339250"] = "97865136338647",
+	["592263184"] = "137393682495671",
+	["176096446"] = "74884342697113",
+	["316260339"] = "137393682495671",
+	["711406199"] = "74884342697113"
+}
+
+local function remapBlockedIdStr(idStr)
+	local s = tostring(idStr or "")
+	return REPLACE_BLOCKED_IDS[s] or s
+end
+
+local function normalizeSoundId(val)
+	if typeof(val) == "Content" then
+		val = tostring(val)
+	end
+	if type(val) == "number" then
+		local cleanNum = tostring(math.floor(val))
+		return "rbxassetid://" .. remapBlockedIdStr(cleanNum)
+	end
+	if type(val) == "string" then
+		local trimmed = val:match("^%s*(.-)%s*$") or ""
+		if trimmed == "" then
+			return ""
+		end
+		if trimmed:match("^%d+$") then
+			return "rbxassetid://" .. remapBlockedIdStr(trimmed)
+		end
+		local numFromUrl = trimmed:match("rbxassetid://(%d+)") or trimmed:match("asset/%?id=(%d+)")
+		if numFromUrl then
+			return "rbxassetid://" .. remapBlockedIdStr(numFromUrl)
+		end
+		return trimmed
+	end
+	return tostring(val or "")
+end
+
+local function createLocalUI(name, props)
+	local obj = Instance.new(name)
+	local parent = props and props.Parent
+	if props then
+		for k, v in pairs(props) do
+			if k ~= "Parent" then
+				if name == "Sound" and k == "SoundId" then
+					obj[k] = normalizeSoundId(v)
+				else
+					obj[k] = v
+				end
+			end
+		end
+	end
+	if parent then
+		obj.Parent = parent
+	end
+	return obj
+end
+
+local localRbxUtility = {
+	Create = createLocalUI
+}
+
+local function safeSwait(num)
+	local rs = game:GetService("RunService")
+	if not num or num <= 0 then
+		rs.RenderStepped:Wait()
+		return
+	end
+	local steps = math.clamp(math.floor(num), 1, 15)
+	for _ = 1, steps do
+		rs.RenderStepped:Wait()
+	end
+end
+
+local function fetchRawSource(url)
+	local ok, src = pcall(function()
+		return game:HttpGet(url, true)
+	end)
+	if ok and type(src) == "string" and #src > 0 and not src:find("<!DOCTYPE") and not src:find("<html") then
+		return src, url
+	end
+
+	local altUrl = url:gsub("^https://", "http://")
+	local ok2, src2 = pcall(function()
+		return game:HttpGet(altUrl, true)
+	end)
+	if ok2 and type(src2) == "string" and #src2 > 0 then
+		return src2, altUrl
+	end
+
+	return nil, nil
+end
+
+local function installLiveSoundDetector()
+	local hookKey = "__LocalLoaderSoundHookInstalled"
+	if _G[hookKey] then
+		return
+	end
+	_G[hookKey] = true
+
+	local watched = {}
+	local attackKeywords = {
+		"attack", "hit", "slash", "boom", "bomb", "blast", "spark",
+		"strike", "heartbreak", "chaos", "begone", "glitch", "shot",
+		"shoot", "explosion", "impact", "punch", "kick", "beam", "wave"
+	}
+
+	local function isLikelyAttackSound(snd)
+		local n = (snd.Name or ""):lower()
+		local pName = (snd.Parent and snd.Parent.Name or ""):lower()
+		for _, kw in ipairs(attackKeywords) do
+			if n:find(kw, 1, true) or pName:find(kw, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function patchSoundIfBlocked(snd, reason)
+		local rawId = tostring(snd.SoundId or "")
+		local num = rawId:match("(%d+)")
+		if num and REPLACE_BLOCKED_IDS[num] then
+			local replacementId = "rbxassetid://" .. REPLACE_BLOCKED_IDS[num]
+			pcall(function()
+				snd.SoundId = replacementId
+				if (snd.Volume or 0) <= 0.05 then
+					snd.Volume = 0.85
+				end
+				if reason == "Played" or reason == "Playing=true" then
+					snd:Play()
+				end
+			end)
+			print(string.format("[SoundFix] %s -> %s en '%s' (%s)", num, replacementId, snd.Name, reason))
+			return replacementId
+		end
+		return normalizeSoundId(rawId)
+	end
+
+	local function bindSound(snd)
+		if typeof(snd) ~= "Instance" or not snd:IsA("Sound") or watched[snd] then
+			return
+		end
+		watched[snd] = true
+
+		local function reportPlay(triggerReason)
+			local fixedId = patchSoundIfBlocked(snd, triggerReason)
+			local idNum = (fixedId ~= "" and fixedId) or "<sin_id>"
+
+			local parentChain = {}
+			local cur = snd.Parent
+			local depth = 0
+			while cur and depth < 3 do
+				table.insert(parentChain, 1, cur.Name)
+				cur = cur.Parent
+				depth = depth + 1
+			end
+			local pathStr = #parentChain > 0 and table.concat(parentChain, "/") or "nil"
+			local tag = isLikelyAttackSound(snd) and "ATAQUE/SFX" or "SONIDO"
+
+			print(string.format(
+				"[SoundLive][%s] %s | Name='%s' | Path=%s | Vol=%.2f | Pitch=%.2f | %s",
+				tag,
+				idNum,
+				snd.Name,
+				pathStr,
+				tonumber(snd.Volume) or 0,
+				tonumber(snd.PlaybackSpeed) or 1,
+				triggerReason
+			))
+		end
+
+		snd.Played:Connect(function()
+			reportPlay("Played")
+		end)
+
+		snd:GetPropertyChangedSignal("Playing"):Connect(function()
+			if snd.Playing then
+				reportPlay("Playing=true")
+			end
+		end)
+
+		snd:GetPropertyChangedSignal("SoundId"):Connect(function()
+			patchSoundIfBlocked(snd, "SoundIdChanged")
+		end)
+
+		if snd.Playing or snd.TimePosition > 0 then
+			reportPlay("YaActivo")
+		end
+	end
+
+	for _, desc in ipairs(game:GetDescendants()) do
+		if desc:IsA("Sound") then
+			bindSound(desc)
+		end
+	end
+
+	game.DescendantAdded:Connect(function(desc)
+		if desc:IsA("Sound") then
+			bindSound(desc)
+		end
+	end)
+
+	print("[SoundLive] Detector y reemplazo de IDs bloqueados activo.")
+end
+
+local function analyzeCode(code, sourceUrl)
+	local lines = string.split(code, "\n")
+	local functions = {}
+	local events = {}
+	local keys = {}
+	local ids = {}
+	local services = {}
+	local attackSounds = {}
+	local otherSounds = {}
+	local currentFunc = "global"
+
+	local attackHints = {
+		"attack", "hit", "slash", "boom", "bomb", "blast", "spark",
+		"strike", "heartbreak", "chaos", "begone", "glitch", "shot",
+		"shoot", "explosion", "impact", "punch", "kick", "beam", "wave"
+	}
+
+	local function fnLooksLikeAttack(fnStr)
+		local low = (fnStr or ""):lower()
+		for _, h in ipairs(attackHints) do
+			if low:find(h, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	for idx, line in ipairs(lines) do
+		local trimmed = line:match("^%s*(.-)%s*$") or ""
+
+		local fnName = trimmed:match("^function%s+([%w_.:]+)%s*%(")
+			or trimmed:match("^local%s+function%s+([%w_]+)%s*%(")
+		if fnName then
+			currentFunc = fnName
+			table.insert(functions, string.format("L%d:%s", idx, fnName))
+		end
+
+		if trimmed:find("Connect%s*%(") or trimmed:find("connect%s*%(") then
+			table.insert(events, string.format("L%d:%s", idx, trimmed:sub(1, 50)))
+		end
+
+		local keyMatch = trimmed:match('k%s*==%s*["\'](.-)["\']')
+			or trimmed:match('KeyCode%.([%w_]+)')
+		if keyMatch and not table.find(keys, keyMatch) then
+			table.insert(keys, keyMatch)
+		end
+
+		local lineIds = {}
+		for id in line:gmatch("rbxassetid://(%d+)") do
+			local mapped = remapBlockedIdStr(id)
+			table.insert(lineIds, mapped)
+			if not table.find(ids, mapped) then
+				table.insert(ids, mapped)
+			end
+		end
+		for id in line:gmatch("asset/%?id=(%d+)") do
+			local mapped = remapBlockedIdStr(id)
+			table.insert(lineIds, mapped)
+			if not table.find(ids, mapped) then
+				table.insert(ids, mapped)
+			end
+		end
+
+		local isSoundLine = line:find("Sound") or line:find("Theme") or line:find("sound") or line:find("theme") or #lineIds > 0
+		if isSoundLine and #lineIds > 0 then
+			for _, sid in ipairs(lineIds) do
+				local entry = string.format("L%d(%s):%s", idx, currentFunc, sid)
+				if fnLooksLikeAttack(currentFunc) or fnLooksLikeAttack(trimmed) then
+					if not table.find(attackSounds, entry) then
+						table.insert(attackSounds, entry)
+					end
+				else
+					if not table.find(otherSounds, entry) then
+						table.insert(otherSounds, entry)
+					end
+				end
+			end
+		end
+
+		local svc = trimmed:match('GetService%s*%(%s*["\']([%w_]+)["\']%s*%)')
+		if svc and not table.find(services, svc) then
+			table.insert(services, svc)
+		end
+	end
+
+	local summaryLines = {
+		"[LocalLoader] === RADIOGRAFÍA DEL CÓDIGO ===",
+		"URL: " .. sourceUrl,
+		string.format("Líneas: %d | Chars: %d", #lines, #code),
+		"Sonidos de Ataque/SFX (" .. #attackSounds .. "): " .. (#attackSounds > 0 and table.concat(attackSounds, ", ") or "ninguno detectado por nombre"),
+		"Otros Sonidos/IDs (" .. #otherSounds .. "): " .. (#otherSounds > 0 and table.concat(otherSounds, ", ") or "ninguno"),
+		"Servicios: " .. (#services > 0 and table.concat(services, ", ") or "ninguno"),
+		"Teclas/KeyCodes: " .. (#keys > 0 and table.concat(keys, ", ") or "ninguno"),
+		"Todos los IDs (" .. #ids .. "): " .. (#ids > 0 and table.concat(ids, ", ") or "ninguno"),
+		"Funciones (" .. #functions .. "): " .. (#functions > 0 and table.concat(functions, ", ") or "ninguna"),
+		"Eventos (" .. #events .. "): " .. (#events > 0 and table.concat(events, " | ") or "ninguno"),
+		"[LocalLoader] ==============================="
+	}
+
+	local report = table.concat(summaryLines, "\n")
+	print(report)
+
+	if type(setclipboard) == "function" then
+		pcall(setclipboard, report)
+	end
+
+	return {
+		hasAnimator = code:find("Animator") ~= nil or code:find("Humanoid") ~= nil,
+		hasMainLoop = code:find("while true do") ~= nil
+	}
+end
+
+local function prepareLocalScript(code, info)
+	local applied = {}
+
+	for badId, goodId in pairs(REPLACE_BLOCKED_IDS) do
+		if code:find(badId, 1, true) then
+			code = code:gsub(badId, function()
+				return goodId
+			end)
+		end
+	end
+	table.insert(applied, "remap_blocked_ids")
+
+	if code:find("LoadLibrary") then
+		code = code:gsub("LoadLibrary%b()", function()
+			return "localRbxUtility"
+		end)
+		table.insert(applied, "LoadLibrary")
+	end
+
+	if code:find("ControlScript") then
+		code = code:gsub(
+			'local Controller = plr%.PlayerScripts:WaitForChild%("ControlScript"%)',
+			function()
+				return 'local Controller = plr:FindFirstChild("PlayerScripts") and plr.PlayerScripts:FindFirstChild("ControlScript")'
+			end
+		)
+		code = code:gsub('Controller%.Disabled = true', function()
+			return "if Controller then Controller.Disabled = true end"
+		end)
+		code = code:gsub('Controller%.Disabled = false', function()
+			return "if Controller then Controller.Disabled = false end"
+		end)
+		table.insert(applied, "ControlScript")
+	end
+
+	if info.hasAnimator then
+		code = code:gsub(
+			"Humanoid%.Animator%.Parent%s*=%s*nil",
+			function()
+				return 'pcall(function() local a = Humanoid:FindFirstChild("Animator"); if a then a:Destroy() end end)'
+			end
+		)
+		table.insert(applied, "safe_animator")
+	end
+
+	if code:find('newTheme%("rbxassetid://367487765",%s*10,%s*1,%s*3%.2%)%s*\n%s*ModeOfGlitch%s*=%s*1') then
+		code = code:gsub(
+			'(newTheme%("rbxassetid://367487765",%s*10,%s*1,%s*3%.2%)%s*\n)%s*ModeOfGlitch%s*=%s*1',
+			function(prefix)
+				return prefix
+			end
+		)
+		table.insert(applied, "fix_mode5_reset")
+	end
+
+	if info.hasMainLoop then
+		local diagInjection = [[
+local __modeMusicMap = {
+	[1] = "rbxassetid://139669042198393",
+	[2] = "rbxassetid://108332641933813",
+	[3] = "rbxassetid://120838650095309",
+	[4] = "rbxassetid://126068438829287",
+	[5] = "rbxassetid://97865136338647",
+	[6] = "rbxassetid://137393682495671",
+	[7] = "rbxassetid://74884342697113",
+	[8] = "rbxassetid://100536902103011",
+	[9] = "rbxassetid://111405430613058"
+}
+local __lastAppliedMode = nil
+local __serviceSound = nil
+local __bodySound = nil
+
+local function __configureSound(snd, targetId, parentObj)
+	if not snd or not parentObj then return end
+	if snd.Parent ~= parentObj then
+		pcall(function() snd.Parent = parentObj end)
+	end
+	if snd.SoundId ~= targetId then
+		pcall(function() snd.SoundId = targetId end)
+	end
+	pcall(function()
+		snd.Looped = true
+		snd.Volume = 1
+		snd.PlaybackSpeed = 1
+		if not snd.Playing then
+			snd:Play()
+		end
+	end)
+end
+
+local function __syncModeMusic(force)
+	pcall(function()
+		local m = tonumber(ModeOfGlitch) or 1
+		local targetId = __modeMusicMap[m]
+		if not targetId then
+			return
+		end
+
+		local soundService = game:GetService("SoundService")
+		if not __serviceSound or not __serviceSound.Parent then
+			__serviceSound = soundService:FindFirstChild("GlitchModeMusicService")
+			if not __serviceSound then
+				__serviceSound = Instance.new("Sound")
+				__serviceSound.Name = "GlitchModeMusicService"
+			end
+		end
+		__configureSound(__serviceSound, targetId, soundService)
+
+		local bodyParent = (typeof(Torso) == "Instance" and Torso)
+			or (typeof(RootPart) == "Instance" and RootPart)
+			or (typeof(Character) == "Instance" and Character)
+		if bodyParent then
+			if not __bodySound or not __bodySound.Parent then
+				__bodySound = bodyParent:FindFirstChild("GlitchModeMusicBody")
+				if not __bodySound then
+					__bodySound = Instance.new("Sound")
+					__bodySound.Name = "GlitchModeMusicBody"
+				end
+			end
+			__configureSound(__bodySound, targetId, bodyParent)
+		end
+
+		if force or __lastAppliedMode ~= m then
+			__lastAppliedMode = m
+			task.delay(0.8, function()
+				pcall(function()
+					local s = __serviceSound
+					if s then
+						print(string.format(
+							"[ModeMusicDiag] Modo=%d | ID=%s | Playing=%s | IsLoaded=%s | TimeLen=%.2f | Vol=%.2f",
+							m,
+							tostring(s.SoundId),
+							tostring(s.Playing),
+							tostring(s.IsLoaded),
+							tonumber(s.TimeLength) or 0,
+							tonumber(s.Volume) or 0
+						))
+					end
+				end)
+			end)
+		end
+	end)
+end
+
+local __diagClock = 0
+local __lastSine = -999999
+local __stallClock = 0
+local __attackClock = 0
+game:GetService("RunService").RenderStepped:Connect(function(dt)
+	local stepDt = dt or 0.016
+	__diagClock = __diagClock + stepDt
+	__syncModeMusic(false)
+
+	if attack == true then
+		__attackClock = __attackClock + stepDt
+		if __attackClock > 0.75 then
+			attack = false
+			__attackClock = 0
+		end
+	else
+		__attackClock = 0
+	end
+
+	if sine == __lastSine then
+		__stallClock = __stallClock + stepDt
+		if __stallClock > 0.35 and type(sine) == "number" then
+			sine = sine + (change or 1)
+			__stallClock = 0
+		end
+	else
+		__lastSine = sine
+		__stallClock = 0
+	end
+
+	if __diagClock >= 1.5 then
+		__diagClock = 0
+		local spd = (RootPart and RootPart.Velocity) and ((RootPart.Velocity * Vector3.new(1, 0, 1)).Magnitude) or -1
+		print(string.format(
+			"[AnimDiag] Anim=%s | attack=%s | Mode=%s | spd=%.1f | floor=%s | sine=%.1f",
+			tostring(Anim),
+			tostring(attack),
+			tostring(ModeOfGlitch),
+			spd,
+			tostring(hitfloor ~= nil),
+			tonumber(sine) or -1
+		))
+	end
+end)
+while true do]]
+
+		code = code:gsub("while true do", function()
+			return diagInjection
+		end, 1)
+		table.insert(applied, "mode_music_9_modes_service_and_body")
+		table.insert(applied, "anim_diag_and_unstall")
+	end
+
+	local localShims = [[
+local function Create(className)
+	return function(props)
+		return createLocalUI(className, props)
+	end
+end
+
+local function decal(color, texture, face, parent)
+	local d = Instance.new("Decal")
+	d.Color3 = typeof(color) == "Color3" and color or BrickColor.new(tostring(color)).Color
+	d.Texture = texture
+	d.Face = face or Enum.NormalId.Front
+	d.Parent = parent
+	return d
+end
+]]
+
+	table.insert(applied, "shims")
+	table.insert(applied, "sound_detector")
+	print("[LocalLoader] Parches aplicados: " .. table.concat(applied, ", "))
+
+	return localShims .. "\n" .. code
+end
+
+local function showCompileContext(compiledSrc, errMsg)
+	local errLine = tonumber(tostring(errMsg):match(":(%d+):"))
+	if not errLine then
+		return
+	end
+	local srcLines = string.split(compiledSrc, "\n")
+	local fromLine = math.max(1, errLine - 3)
+	local toLine = math.min(#srcLines, errLine + 3)
+	warn(string.format("[LocalLoader] Contexto cerca de la línea %d:", errLine))
+	for i = fromLine, toLine do
+		warn(string.format("  %d | %s", i, srcLines[i] or ""))
+	end
+end
+
+installLiveSoundDetector()
+
+local rawCode, usedUrl = fetchRawSource(URL)
+if not rawCode then
+	warn("[LocalLoader] No se pudo descargar el script desde: " .. URL)
+	return
+end
+
+local codeInfo = analyzeCode(rawCode, usedUrl)
+local preparedCode = prepareLocalScript(rawCode, codeInfo)
+
+local fn, compileErr = loadstring(preparedCode)
+if not fn then
+	warn("[LocalLoader] Error al compilar el script parcheado: " .. tostring(compileErr))
+	showCompileContext(preparedCode, compileErr)
+	return
+end
+
+local localEnv = setmetatable({
+	createLocalUI = createLocalUI,
+	localRbxUtility = localRbxUtility,
+	swait = safeSwait,
+	script = rawget(getfenv(0), "script")
+}, { __index = getfenv(0) })
+
+if setfenv then
+	pcall(setfenv, fn, localEnv)
+end
+
+local okRun, runErr = pcall(fn)
+if not okRun then
+	warn("[LocalLoader] Error durante la ejecución local: " .. tostring(runErr))
+end
