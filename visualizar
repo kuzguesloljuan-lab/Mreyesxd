@@ -1,0 +1,151 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local keypoints = {}
+for i = 0, 1, 0.1 do
+	local color = Color3.fromHSV(i, 1, 1)
+	local keypoint = ColorSequenceKeypoint.new(i, color)
+	table.insert(keypoints, keypoint)
+end
+
+local plr = Players.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local rootPart = char:WaitForChild("HumanoidRootPart")
+
+local Part1 = Instance.new("Part")
+Part1.Anchored = true
+Part1.CanCollide = false
+Part1.Transparency = 1
+Part1.Size = Vector3.new(0.2, 0.2, 0.2)
+Part1.Parent = char
+Instance.new("Attachment", Part1)
+
+local Part2 = Instance.new("Part")
+Part2.Anchored = true
+Part2.CanCollide = false
+Part2.Transparency = 1
+Part2.Size = Vector3.new(0.2, 0.2, 0.2)
+Part2.Parent = char
+Instance.new("Attachment", Part2)
+
+local Cloud = Instance.new("Part")
+Cloud.CanCollide = false
+Cloud.Anchored = true
+Cloud.Transparency = 0
+Cloud.BrickColor = BrickColor.new("Lilac")
+Cloud.Parent = char
+
+local CloudMesh = Instance.new("SpecialMesh", Cloud)
+CloudMesh.MeshId = "http://www.roblox.com/asset/?id=1095708"
+CloudMesh.Scale = Vector3.new(2, 2, 2)
+
+local Smoke = Instance.new("Smoke", Cloud)
+Smoke.Size = 0.1
+Smoke.Color = Color3.new(255 / 255, 107 / 255, 236 / 255)
+Smoke.Opacity = 0.1
+
+local Smoke2 = Instance.new("Smoke", Part2)
+Smoke2.Size = 0.1
+Smoke2.Color = Color3.new(255 / 255, 107 / 255, 236 / 255)
+Smoke2.Opacity = 0.1
+
+local sound = Instance.new("Sound")
+sound.Name = "Notification1"
+sound.Parent = rootPart
+sound.SoundId = "rbxassetid://72478420140778"
+sound.Volume = 5
+sound.MaxDistance = 50
+sound:Play()
+
+local Trail = Instance.new("Trail")
+Trail.Color = ColorSequence.new(keypoints)
+Trail.Lifetime = 2.67
+Trail.Attachment0 = Part1.Attachment
+Trail.Attachment1 = Part2.Attachment
+Trail.Parent = Part1
+Trail.MinLength = 0.01
+
+local Rot = 0
+local RotSpeed = 0.04
+local Rot2 = 0
+local RotSpeed2 = 0.07
+
+task.spawn(function()
+	while char.Parent do
+		task.wait(0.4)
+		if not rootPart or not rootPart.Parent then break end
+		task.spawn(function()
+			local spawnedCloud = Instance.new("Part")
+			spawnedCloud.CanCollide = false
+			spawnedCloud.Anchored = true
+			spawnedCloud.Transparency = 0
+			spawnedCloud.BrickColor = BrickColor.new("Lilac")
+			spawnedCloud.Parent = char
+
+			local spawnedMesh = Instance.new("SpecialMesh", spawnedCloud)
+			spawnedMesh.MeshId = "http://www.roblox.com/asset/?id=1095708"
+			spawnedMesh.Scale = Vector3.new(2, 2, 2)
+			spawnedCloud.CFrame = rootPart.CFrame
+				* CFrame.new(math.random(-15, 15), math.random(-3, 0), math.random(-15, 15))
+				* CFrame.Angles(math.sin(tick()), math.sin(tick()), math.sin(tick()))
+
+			task.wait()
+			while spawnedCloud.Parent do
+				RunService.RenderStepped:Wait()
+				spawnedCloud.CFrame = spawnedCloud.CFrame + Vector3.new(0, 0.05, 0)
+				spawnedCloud.Transparency = spawnedCloud.Transparency + 0.01
+				spawnedMesh.Scale = Vector3.new(
+					math.max(0.05, spawnedMesh.Scale.X - 0.01),
+					math.max(0.05, spawnedMesh.Scale.Y - 0.01),
+					math.max(0.05, spawnedMesh.Scale.Z - 0.01)
+				)
+				if spawnedCloud.Transparency > 0.9 then
+					spawnedCloud:Destroy()
+				end
+			end
+		end)
+	end
+end)
+
+local boom = false
+RunService.RenderStepped:Connect(function()
+	if not rootPart or not rootPart.Parent then return end
+	local torp = rootPart.Position
+	Rot = Rot >= 360 and 0 or Rot + RotSpeed
+	Rot2 = Rot2 >= 360 and 0 or Rot2 + RotSpeed2
+
+	Part1.CFrame = Part1.CFrame:Lerp(
+		CFrame.new(torp.X, torp.Y, torp.Z) * CFrame.Angles(0, Rot, 0) * CFrame.new(0, -2, 15),
+		0.5
+	)
+	Cloud.CFrame = Cloud.CFrame:Lerp(
+		CFrame.new(torp.X, torp.Y, torp.Z) * CFrame.new(0, 6, 0) * CFrame.Angles(0, math.sin(tick()), 0),
+		0.1
+	)
+	Part2.CFrame = Part2.CFrame:Lerp(
+		Part1.CFrame * CFrame.new(0, sound.PlaybackLoudness / 100, 0),
+		1
+	)
+	CloudMesh.Scale = CloudMesh.Scale:Lerp(
+		Vector3.new(2 + sound.PlaybackLoudness / 200, 2 + sound.PlaybackLoudness / 200, 2 + sound.PlaybackLoudness / 200),
+		0.1
+	)
+
+	if sound.PlaybackLoudness / 200 > 2.5 and not boom then
+		boom = true
+		task.spawn(function()
+			local c = Cloud:Clone()
+			c.Parent = Cloud
+			while c.Parent do
+				c.CFrame = Cloud.CFrame
+				c.Mesh.Scale = c.Mesh.Scale + Vector3.new(0.25, 0.25, 0.25)
+				c.Transparency = c.Transparency + 0.05
+				if c.Transparency > 0.9 then
+					c:Destroy()
+					boom = false
+				end
+				task.wait()
+			end
+		end)
+	end
+end)
