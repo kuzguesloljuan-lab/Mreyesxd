@@ -370,10 +370,10 @@ local misArchivosDeScripts = {
 	},
 	{
 		
-		nombreArchivo = "[FE] Hotline",
+		nombreArchivo = "FE Hotline",
 		descripcion = "FE universal",
 		codigo = function()
-			loadstring(game:HttpGet("https://pastebin.com/raw/YaB2h8BH"))()
+			loadstring(game:HttpGet("https://raw.githubusercontent.com/kuzguesloljuan-lab/Mreyesxd/refs/heads/main/Hotline.txt"))()
 		end
 	},
 	{
@@ -436,12 +436,13 @@ local misArchivosDeScripts = {
 	},
 	{
 		nombreArchivo = "FE Traveller v2",
-		descripcion = "Script UP Just a Baseplate",
-		ghComando = "-gh 130146279429365,113820303382713,113820303382713,113820303382713,113820303382713,113820303382713,93168154306280 83770545627917,4504231783,4504231783,4504231783",
-		esperaGH = 5,
-		codigo = function() 
-			loadstring(game:HttpGet("https://raw.githubusercontent.com/matheusmunay2-lang/Traveller-v2-leak/refs/heads/main/Traveller%20V2.txt"))()
-		end
+        descripcion = "Script UP Just a Baseplate",
+       codigo = function()
+	game.ReplicatedStorage["01_server"]:FireServer("cmd", "-gh 130146279429365,113820303382713,113820303382713,113820303382713,113820303382713,113820303382713,93168154306280, 123331200200001 ,129268156047521")
+	wait(4)
+	game.ReplicatedStorage["01_server"]:FireServer("cmd", "-gh 4504231783,88918871258825,74371184472230,113433568455430, 134189810239451, 83770545627917,4504231783,4504231783,4504231783")
+	loadstring(game:HttpGet("https://raw.githubusercontent.com/matheusmunay2-lang/Traveller-v2-leak/refs/heads/main/Traveller%20V2.txt"))()
+       end
 	},
 	{
 		
@@ -616,10 +617,10 @@ local misArchivosDeScripts = {
 		end
 	},
 	{
-		nombreArchivo = "music visualizer xd",
-		descripcion = "FE universal",
+		nombreArchivo = "Star Glitcher v1",
+		descripcion = "UP Just Baseplate",
 		codigo = function() 
-			loadstring(game:HttpGet("https://raw.githubusercontent.com/kuzguesloljuan-lab/Mreyesxd/refs/heads/main/visualizar",true))()
+			loadstring(game:HttpGet("https://raw.githubusercontent.com/NoctaliaLua/SG-Horizons/refs/heads/main/Loader.luau"))()
 		end
 	},
 	{
