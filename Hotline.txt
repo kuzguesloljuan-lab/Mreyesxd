@@ -1,0 +1,721 @@
+-- [[ Hotline Local (uwu Hotline FE) ]] --
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+local RAW_URL = "https://pastebin.com/raw/YaB2h8BH"
+
+local function notify(title, text, duration)
+	pcall(function()
+		StarterGui:SetCore("SendNotification", {
+			Title = title,
+			Text = text,
+			Duration = duration or 3
+		})
+	end)
+end
+
+local function fetchRemoteCode(url)
+	local ok, result = pcall(function()
+		return game:HttpGet(url)
+	end)
+	if ok and type(result) == "string" and #result > 0 then
+		return true, result
+	end
+	return false, tostring(result)
+end
+
+local function buildLocalRunner(rawSource)
+	local bgMusicId = tonumber(string.match(rawSource, 'SoundId%s*=%s*"rbxassetid://(%d+)"')) or 551371567
+
+	local function setupCharacter(char)
+		local Humanoid = char:WaitForChild("Humanoid")
+		local RootPart = char:WaitForChild("HumanoidRootPart")
+		local Torso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+		local Head = char:WaitForChild("Head")
+		local RightArm = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightUpperArm")
+		local LeftArm = char:FindFirstChild("Left Arm") or char:FindFirstChild("LeftUpperArm")
+		local RightLeg = char:FindFirstChild("Right Leg") or char:FindFirstChild("RightLowerLeg")
+		local LeftLeg = char:FindFirstChild("Left Leg") or char:FindFirstChild("LeftLowerLeg")
+
+		if not Torso then return end
+
+		local RootJoint = RootPart:FindFirstChild("RootJoint")
+		local Neck = Torso:FindFirstChild("Neck")
+		local RightShoulder = Torso:FindFirstChild("Right Shoulder")
+		local LeftShoulder = Torso:FindFirstChild("Left Shoulder")
+		local RightHip = Torso:FindFirstChild("Right Hip")
+		local LeftHip = Torso:FindFirstChild("Left Hip")
+
+		local bgMusic = Instance.new("Sound")
+		bgMusic.Name = "Rifle"
+		bgMusic.SoundId = "rbxassetid://" .. tostring(bgMusicId)
+		bgMusic.Volume = 1.5
+		bgMusic.TimePosition = 121.5
+		bgMusic.Pitch = 1
+		bgMusic.Looped = true
+		bgMusic.Parent = Torso
+		pcall(function() bgMusic:Play() end)
+
+		local IT = Instance.new
+		local CF = CFrame.new
+		local VT = Vector3.new
+		local RAD = math.rad
+		local C3 = Color3.new
+		local ANGLES = CFrame.Angles
+		local COS = math.cos
+		local ACOS = math.acos
+		local SIN = math.sin
+		local MRANDOM = math.random
+
+		local Animation_Speed = 3
+		local Frame_Speed = 1 / 60
+		local Speed = 16
+		local ROOTC0 = CF(0, 0, 0) * ANGLES(RAD(-90), RAD(0), RAD(180))
+		local NECKC0 = CF(0, 1, 0) * ANGLES(RAD(-90), RAD(0), RAD(180))
+		local RIGHTSHOULDERC0 = CF(-0.5, 0, 0) * ANGLES(RAD(0), RAD(90), RAD(0))
+		local LEFTSHOULDERC0 = CF(0.5, 0, 0) * ANGLES(RAD(0), RAD(-90), RAD(0))
+
+		local ANIM = "Idle"
+		local ATTACK = false
+		local Rooted = false
+		local SINE = 0
+		local CHANGE = 2 / Animation_Speed
+
+		local Weapon = IT("Model")
+		Weapon.Name = "Adds"
+		Weapon.Parent = char
+
+		local Effects = IT("Folder")
+		Effects.Name = "Effects"
+		Effects.Parent = Weapon
+
+		local ANIMATE = char:FindFirstChild("Animate")
+		if ANIMATE then
+			ANIMATE.Disabled = true
+		end
+		for _, track in ipairs(Humanoid:GetPlayingAnimationTracks()) do
+			track:Stop()
+		end
+
+		local BillboardGui = IT("BillboardGui")
+		BillboardGui.Parent = Torso
+		BillboardGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		BillboardGui.Active = true
+		BillboardGui.LightInfluence = 0
+		BillboardGui.Size = UDim2.new(0, 200, 9, 50)
+		BillboardGui.StudsOffset = VT(0, 2.5, 0)
+
+		local TextLabel = IT("TextLabel")
+		TextLabel.Parent = BillboardGui
+		TextLabel.BackgroundTransparency = 1
+		TextLabel.Size = UDim2.new(0, 200, 0, 70)
+		TextLabel.Font = Enum.Font.Arcade
+		TextLabel.TextColor3 = C3(1, 1, 1)
+		TextLabel.TextSize = 20
+		TextLabel.Text = "The Hotline"
+		TextLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		TextLabel.TextStrokeTransparency = 0
+
+		local ArtificialHB = IT("BindableEvent")
+		ArtificialHB.Name = "ArtificialHB"
+		ArtificialHB.Parent = char
+
+		local tf = 0
+		local hbConn = RunService.Heartbeat:Connect(function(s)
+			if not char.Parent then return end
+			tf += s
+			if tf >= Frame_Speed then
+				local steps = math.min(math.floor(tf / Frame_Speed), 4)
+				for _ = 1, steps do
+					ArtificialHB:Fire()
+				end
+				tf -= Frame_Speed * math.floor(tf / Frame_Speed)
+			end
+		end)
+
+		local function Swait(num)
+			local count = (not num or num <= 0) and 1 or num
+			for _ = 1, count do
+				if not char.Parent then break end
+				ArtificialHB.Event:Wait()
+			end
+		end
+
+		local function Raycast(pos, dir, range, ignore)
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = ignore and { ignore } or { char }
+			local res = workspace:Raycast(pos, dir.Unit * range, params)
+			if res then
+				return res.Instance, res.Position
+			end
+			return nil, pos + dir.Unit * range
+		end
+
+		local function CreateSound(id, parent, volume, pitch, loop)
+			task.spawn(function()
+				local snd = IT("Sound")
+				snd.Parent = parent or Head
+				snd.Volume = volume or 1
+				snd.Pitch = pitch or 1
+				snd.SoundId = "rbxassetid://" .. tostring(id)
+				snd.Looped = loop or false
+				pcall(function() snd:Play() end)
+				if not loop then
+					snd.Ended:Wait()
+					task.wait(0.2)
+					snd:Destroy()
+				end
+			end)
+		end
+
+		local function CreateMesh(meshClass, parent, meshType, meshId, texId, scale, offset)
+			local msh = IT(meshClass)
+			if meshClass == "SpecialMesh" then
+				msh.MeshType = meshType
+				if meshId and meshId ~= "" and meshId ~= "nil" then
+					msh.MeshId = "rbxassetid://" .. tostring(meshId)
+				end
+				if texId and texId ~= "" and texId ~= "nil" then
+					msh.TextureId = "rbxassetid://" .. tostring(texId)
+				end
+			end
+			msh.Offset = offset or VT(0, 0, 0)
+			msh.Scale = scale or VT(1, 1, 1)
+			msh.Parent = parent
+			return msh
+		end
+
+		local function CreatePart(parent, material, reflectance, transparency, color, name, size, anchored)
+			local part = IT("Part")
+			part.Reflectance = reflectance or 0
+			part.Transparency = transparency or 0
+			part.CanCollide = false
+			part.Anchored = (anchored == nil) and true or anchored
+			part.Color = typeof(color) == "Color3" and color or Color3.fromRGB(163, 162, 165)
+			part.Name = name or "Part"
+			part.Size = size or VT(1, 1, 1)
+			part.Position = Torso.Position
+			part.Material = material or Enum.Material.SmoothPlastic
+			part.Parent = parent
+			return part
+		end
+
+		local function CreateWeld(weldType, parent, p0, p1, c0, c1)
+			if not p0 or not p1 then return nil end
+			local w = IT(weldType)
+			w.Part0 = p0
+			w.Part1 = p1
+			w.C0 = c0 or CF()
+			w.C1 = c1 or CF()
+			w.Parent = parent
+			return w
+		end
+
+		local function MakeForm(part, formType)
+			if formType == "Cyl" then
+				IT("CylinderMesh", part)
+			elseif formType == "Ball" then
+				local m = IT("SpecialMesh", part)
+				m.MeshType = Enum.MeshType.Sphere
+			elseif formType == "Wedge" then
+				local m = IT("SpecialMesh", part)
+				m.MeshType = Enum.MeshType.Wedge
+			end
+		end
+
+		local function QuaternionFromCFrame(cf)
+			local _, _, _, m00, m01, m02, m10, m11, m12, m20, m21, m22 = cf:GetComponents()
+			local trace = m00 + m11 + m22
+			if trace > 0 then
+				local s = math.sqrt(1 + trace)
+				local recip = 0.5 / s
+				return (m21 - m12) * recip, (m02 - m20) * recip, (m10 - m01) * recip, s * 0.5
+			else
+				local i = 0
+				if m11 > m00 then i = 1 end
+				if m22 > (i == 0 and m00 or m11) then i = 2 end
+				if i == 0 then
+					local s = math.sqrt(m00 - m11 - m22 + 1)
+					local recip = 0.5 / s
+					return 0.5 * s, (m10 + m01) * recip, (m20 + m02) * recip, (m21 - m12) * recip
+				elseif i == 1 then
+					local s = math.sqrt(m11 - m22 - m00 + 1)
+					local recip = 0.5 / s
+					return (m01 + m10) * recip, 0.5 * s, (m21 + m12) * recip, (m02 - m20) * recip
+				else
+					local s = math.sqrt(m22 - m00 - m11 + 1)
+					local recip = 0.5 / s
+					return (m02 + m20) * recip, (m12 + m21) * recip, 0.5 * s, (m10 - m01) * recip
+				end
+			end
+		end
+
+		local function QuaternionToCFrame(px, py, pz, x, y, z, w)
+			local xs, ys, zs = x + x, y + y, z + z
+			local wx, wy, wz = w * xs, w * ys, w * zs
+			local xx, xy, xz = x * xs, x * ys, x * zs
+			local yy, yz, zz = y * ys, y * zs, z * zs
+			return CF(px, py, pz, 1 - (yy + zz), xy - wz, xz + wy, xy + wz, 1 - (xx + zz), yz - wx, xz - wy, yz + wx, 1 - (xx + yy))
+		end
+
+		local function QuaternionSlerp(a, b, t)
+			local cosTheta = a[1] * b[1] + a[2] * b[2] + a[3] * b[3] + a[4] * b[4]
+			local startInterp, finishInterp
+			if cosTheta >= 0.0001 then
+				if (1 - cosTheta) > 0.0001 then
+					local theta = ACOS(math.clamp(cosTheta, -1, 1))
+					local invSinTheta = 1 / SIN(theta)
+					startInterp = SIN((1 - t) * theta) * invSinTheta
+					finishInterp = SIN(t * theta) * invSinTheta
+				else
+					startInterp = 1 - t
+					finishInterp = t
+				end
+			else
+				if (1 + cosTheta) > 0.0001 then
+					local theta = ACOS(math.clamp(-cosTheta, -1, 1))
+					local invSinTheta = 1 / SIN(theta)
+					startInterp = SIN((t - 1) * theta) * invSinTheta
+					finishInterp = SIN(t * theta) * invSinTheta
+				else
+					startInterp = t - 1
+					finishInterp = t
+				end
+			end
+			return a[1] * startInterp + b[1] * finishInterp, a[2] * startInterp + b[2] * finishInterp, a[3] * startInterp + b[3] * finishInterp, a[4] * startInterp + b[4] * finishInterp
+		end
+
+		local function Clerp(a, b, t)
+			if not a or not b then return a or b or CF() end
+			local qa = { QuaternionFromCFrame(a) }
+			local qb = { QuaternionFromCFrame(b) }
+			local _t = 1 - t
+			return QuaternionToCFrame(
+				_t * a.X + t * b.X,
+				_t * a.Y + t * b.Y,
+				_t * a.Z + t * b.Z,
+				QuaternionSlerp(qa, qb, t)
+			)
+		end
+
+		local Hole = CreatePart(Weapon, Enum.Material.Metal, 0, 0, Color3.fromRGB(163, 162, 165), "Eye", VT(0.2, 0.05, 0.2), false)
+		MakeForm(Hole, "Cyl")
+		if RightArm then
+			CreateWeld("Weld", RightArm, RightArm, Hole, CF(0, -6.98, -0.62), CF(0.067, 0, 0))
+		end
+
+		local Gun = CreatePart(Weapon, Enum.Material.Metal, 0, 0, Color3.fromRGB(163, 162, 165), "Part", VT(0.2, 0.2, 0.2), false)
+		local gearWeld = RightArm and CreateWeld("Weld", RightArm, RightArm, Gun, CF(0, -2.8, -0.2), CF())
+		CreateMesh("SpecialMesh", Gun, "FileMesh", "431299113", "431308987", VT(0.004, 0.004, 0.004), VT())
+		if gearWeld then
+			gearWeld.C0 = gearWeld.C0 * ANGLES(RAD(90), RAD(0), RAD(900))
+		end
+
+		local function getAimPos()
+			local hitPos = Mouse.Hit and Mouse.Hit.Position
+			if hitPos and (hitPos - RootPart.Position).Magnitude > 0.1 then
+				return hitPos
+			end
+			return RootPart.Position + RootPart.CFrame.LookVector * 50
+		end
+
+		local function turnto(position)
+			RootPart.CFrame = CF(RootPart.Position, VT(position.X, RootPart.Position.Y, position.Z))
+		end
+
+		local function SpawnTrail(fromPos, toPos, big)
+			local trail = CreatePart(Effects, Enum.Material.Neon, 0, 0.5, Color3.fromRGB(255, 255, 0), "Trail", VT(0.1, 0.1, 0.1), true)
+			MakeForm(trail, "Cyl")
+			local dist = (fromPos - toPos).Magnitude
+			trail.Size = big and VT(0.5, dist, 0.5) or VT(0.25, dist, 0.25)
+			trail.CFrame = CF(fromPos, toPos) * CF(0, 0, -dist / 2) * ANGLES(RAD(90), RAD(0), RAD(0))
+			task.spawn(function()
+				for _ = 1, 5 do
+					Swait()
+					trail.Transparency = math.min(1, trail.Transparency + 0.1)
+				end
+				trail:Destroy()
+			end)
+		end
+
+		local function WACKYEFFECT(tbl)
+			local effType = tbl.EffectType or "Sphere"
+			local size = tbl.Size or VT(1, 1, 1)
+			local endSize = tbl.Size2 or VT(0, 0, 0)
+			local trans = tbl.Transparency or 0
+			local endTrans = tbl.Transparency2 or 1
+			local cf = tbl.CFrame or Torso.CFrame
+			local moveTo = tbl.MoveToPos
+			local rotX = tbl.RotationX or 0
+			local rotY = tbl.RotationY or 0
+			local rotZ = tbl.RotationZ or 0
+			local mat = tbl.Material or Enum.Material.Neon
+			local col = tbl.Color or C3(1, 1, 1)
+			local timeLen = tbl.Time or 25
+
+			task.spawn(function()
+				local eff = CreatePart(Effects, mat, 0, trans, col, "Effect", VT(1, 1, 1), true)
+				if tbl.SoundID then
+					CreateSound(tbl.SoundID, eff, tbl.SoundVolume or 1, tbl.SoundPitch or 1, false)
+				end
+				local msh
+				if effType == "Sphere" then
+					msh = CreateMesh("SpecialMesh", eff, Enum.MeshType.Sphere, "", "", size, VT())
+				elseif effType == "Block" then
+					msh = IT("BlockMesh", eff)
+					msh.Scale = VT(size.X, size.X, size.X)
+				elseif effType == "Wave" then
+					msh = CreateMesh("SpecialMesh", eff, Enum.MeshType.FileMesh, "20329976", "", size, VT(0, 0, -size.X / 8))
+				elseif effType == "Ring" then
+					msh = CreateMesh("SpecialMesh", eff, Enum.MeshType.FileMesh, "559831844", "", VT(size.X, size.X, 0.1), VT())
+				end
+
+				local growth = size - endSize
+				local transStep = trans - endTrans
+				eff.CFrame = cf
+
+				for _ = 1, timeLen + 1 do
+					Swait()
+					if not eff.Parent then break end
+					if msh then
+						msh.Scale = msh.Scale - growth / timeLen
+						if effType == "Wave" then
+							msh.Offset = VT(0, 0, -msh.Scale.X / 8)
+						end
+					end
+					eff.Transparency = math.clamp(eff.Transparency - transStep / timeLen, 0, 1)
+					eff.CFrame = eff.CFrame * ANGLES(RAD(rotX), RAD(rotY), RAD(rotZ))
+					if moveTo then
+						local stepMag = (cf.Position - moveTo).Magnitude / timeLen
+						local ori = eff.Orientation
+						eff.CFrame = CF(eff.Position, moveTo) * CF(0, 0, -stepMag)
+						eff.Orientation = ori
+					end
+				end
+				if eff.Parent then eff:Destroy() end
+			end)
+		end
+
+		local function Chat(text)
+			task.spawn(function()
+				local oldBill = char:FindFirstChild("TalkingBillBoard")
+				if oldBill then oldBill:Destroy() end
+
+				local bill = IT("BillboardGui", char)
+				bill.Size = UDim2.new(0, 180, 0, 50)
+				bill.StudsOffset = VT(0, 3, 0)
+				bill.Adornee = Head
+				bill.Name = "TalkingBillBoard"
+
+				local lbl = IT("TextLabel", bill)
+				lbl.BackgroundTransparency = 1
+				lbl.BorderSizePixel = 0
+				lbl.Text = ""
+				lbl.Font = Enum.Font.Code
+				lbl.TextScaled = true
+				lbl.TextStrokeTransparency = 0
+				lbl.Size = UDim2.new(1, 0, 1, 0)
+
+				local active = true
+				task.spawn(function()
+					while active and lbl.Parent do
+						Swait()
+						lbl.Position = UDim2.new(MRANDOM(-2, 2) * 0.01, 0, MRANDOM(-2, 2) * 0.01, 0)
+						lbl.Rotation = MRANDOM(-8, 8)
+						lbl.TextColor3 = C3(MRANDOM(150, 255) / 255, MRANDOM(150, 255) / 255, MRANDOM(150, 255) / 255)
+					end
+				end)
+
+				for i = 1, #text do
+					if not lbl.Parent then break end
+					Swait(3)
+					lbl.Text = string.sub(text, 1, i)
+				end
+				Swait(60)
+				active = false
+				for i = 0, 1, 0.05 do
+					if not bill.Parent then break end
+					Swait()
+					lbl.TextTransparency = i
+					lbl.TextStrokeTransparency = i
+				end
+				if bill.Parent then bill:Destroy() end
+			end)
+		end
+
+		local function tauntPose(headTiltY)
+			if RootJoint then
+				RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * CF(0, 0, 0 + 0.05 * COS(SINE / 12)) * ANGLES(RAD(0), RAD(0), RAD(45)), 0.15 / Animation_Speed)
+			end
+			if Neck then
+				if MRANDOM(1, 30) == 10 then
+					Neck.C0 = Clerp(Neck.C0, NECKC0 * CF(0, 0, 0) * ANGLES(RAD(0 + MRANDOM(-25, 25) - 4 * COS(SINE / 12)), RAD((headTiltY or 0) + MRANDOM(-25, 25)), RAD(-45)), 1.5 / Animation_Speed)
+				else
+					Neck.C0 = Clerp(Neck.C0, NECKC0 * CF(0, 0, 0) * ANGLES(RAD((headTiltY and 25 or 0) - 2.5 * SIN(SINE / 12)), RAD(headTiltY or 0), RAD(-45)), 0.15 / Animation_Speed)
+				end
+			end
+			if RightShoulder then
+				RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.55, 0.5, 0.5) * ANGLES(RAD(250), RAD(20), RAD(-80)) * RIGHTSHOULDERC0, 0.15 / Animation_Speed)
+			end
+			if LeftShoulder then
+				LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(RAD(90), RAD(20), RAD(45)) * LEFTSHOULDERC0, 0.5 / Animation_Speed)
+			end
+			if RightHip then
+				RightHip.C0 = Clerp(RightHip.C0, CF(1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(RAD(0), RAD(75), RAD(0)) * ANGLES(RAD(-8), RAD(0), RAD(0)), 0.15 / Animation_Speed)
+			end
+			if LeftHip then
+				LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(RAD(0), RAD(-50), RAD(0)) * ANGLES(RAD(-8), RAD(0), RAD(0)), 0.15 / Animation_Speed)
+			end
+		end
+
+		local function runTaunt(msg, soundId, tiltHead)
+			if ATTACK then return end
+			ATTACK = true
+			Rooted = true
+			Chat(msg)
+			CreateSound(soundId, Head, 15, 1, false)
+			for _ = 1, 3 do
+				for _ = 1, 3 do
+					for _ = 0, 0.7, 0.5 / Animation_Speed do
+						Swait()
+						tauntPose(0)
+					end
+				end
+				for _ = 0, 0.7, 0.14 / Animation_Speed do
+					Swait()
+					tauntPose(tiltHead and -15 or 0)
+				end
+			end
+			ATTACK = false
+			Rooted = false
+		end
+
+		local function Taunt() runTaunt("Uhm can You Hear Me?ahem.", 3288850066, true) end
+		local function Taunt2() runTaunt("you chicken or something!?", 2652132383, false) end
+		local function Taunt4() runTaunt("The fight is over.", 4353255400, false) end
+		local function Taunt5() runTaunt("Targets eradicated.", 2775921981, false) end
+		local function Taunt6() runTaunt("Yes sir.", 2775921704, false) end
+		local function Taunt7() runTaunt("Hold on to your guts while I rip out theirs.", 2775921559, false) end
+
+		local function Taunt3()
+			if ATTACK then return end
+			ATTACK = true
+			Rooted = true
+			Chat("*music cue* BaKaAaAAaAaA")
+			CreateSound(2770522170, Head, 15, 1, false)
+			for _ = 1, 3 do
+				for _ = 1, 3 do
+					for _ = 0, 0.7, 0.5 / Animation_Speed do
+						Swait()
+						if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))), 0.5 / Animation_Speed) end
+						if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))), 0.15 / Animation_Speed) end
+						if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.35, 0.5, -0.5) * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))) * RIGHTSHOULDERC0, 0.15 / Animation_Speed) end
+						if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.25, 0.5, 0.5) * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))) * LEFTSHOULDERC0, 0.15 / Animation_Speed) end
+						if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))), 0.15 / Animation_Speed) end
+						if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))), 0.15 / Animation_Speed) end
+					end
+				end
+				for _ = 0, 0.7, 0.14 / Animation_Speed do
+					Swait()
+					if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))), 0.5 / Animation_Speed) end
+					if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360)), RAD(MRANDOM(1, 360))), 0.15 / Animation_Speed) end
+				end
+			end
+			ATTACK = false
+			Rooted = false
+		end
+
+		local function Shot()
+			if ATTACK then return end
+			ATTACK = true
+			Rooted = false
+
+			for _ = 0, 0.4, 0.1 / Animation_Speed do
+				Swait()
+				turnto(getAimPos())
+				if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0, 0.5 / Animation_Speed) end
+				if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0, 0.5 / Animation_Speed) end
+				if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.5, 0.5, 0) * ANGLES(RAD(90), RAD(90), RAD(0)) * RIGHTSHOULDERC0, 0.5 / Animation_Speed) end
+				if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(0.2, 0.8, -2.5) * ANGLES(RAD(90), RAD(0), RAD(50)) * LEFTSHOULDERC0, 0.5 / Animation_Speed) end
+				if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1, 0) * ANGLES(0, RAD(90), 0), 0.5 / Animation_Speed) end
+				if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1, 0) * ANGLES(0, RAD(-90), 0), 0.5 / Animation_Speed) end
+			end
+
+			CreateSound(1905403158, Gun, 10, 1.5, false)
+
+			for _, distZ in ipairs({ -1.5, -2.5 }) do
+				for _ = 0, 0.5, 0.1 / Animation_Speed do
+					Swait()
+					turnto(getAimPos())
+					if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0, 0.5 / Animation_Speed) end
+					if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0, 0.5 / Animation_Speed) end
+					if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.5, 0.5, 0) * ANGLES(RAD(90), RAD(90), RAD(0)) * RIGHTSHOULDERC0, 0.5 / Animation_Speed) end
+					if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(0.2, 0.8, distZ) * ANGLES(RAD(90), RAD(0), RAD(50)) * LEFTSHOULDERC0, 0.5 / Animation_Speed) end
+				end
+			end
+
+			for _ = 0, 0.2, 0.3 / Animation_Speed do
+				Swait()
+				turnto(getAimPos())
+				if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * ANGLES(0, 0, RAD(45)), 0.5 / Animation_Speed) end
+				if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(0, 0, RAD(-45)), 0.5 / Animation_Speed) end
+				if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.5, 0.5, 0) * ANGLES(RAD(90), 0, RAD(45)) * RIGHTSHOULDERC0, 0.5 / Animation_Speed) end
+				if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(0, RAD(20), RAD(-20)) * LEFTSHOULDERC0, 0.5 / Animation_Speed) end
+				if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(0, RAD(75), 0) * ANGLES(RAD(-8), 0, 0), 0.15 / Animation_Speed) end
+				if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(0, RAD(-50), 0) * ANGLES(RAD(-8), 0, 0), 0.15 / Animation_Speed) end
+			end
+
+			local aimPos = getAimPos()
+			local _, endPos = Raycast(Hole.Position, aimPos - Hole.Position, 1000, char)
+			SpawnTrail(Hole.Position, endPos, false)
+
+			WACKYEFFECT({ Time = 25, EffectType = "Wave", Size = VT(0.3, 0, 0.3), Size2 = VT(1, 1.5, 1), Transparency = 0, Transparency2 = 1, CFrame = Hole.CFrame, MoveToPos = (Hole.CFrame * CF(0, 0.5, 0)).Position, RotationY = -15, Color = C3(2, 2, 0.4), SoundID = 541909814, SoundPitch = MRANDOM(8, 11) / 10, SoundVolume = 1 })
+			WACKYEFFECT({ Time = 25, EffectType = "Wave", Size = VT(0.3, 0, 0.3), Size2 = VT(2, 0.5, 2), Transparency = 0, Transparency2 = 1, CFrame = Hole.CFrame, RotationY = 5, Color = C3(2, 2, 0.4), SoundID = 1905402432, SoundPitch = MRANDOM(8, 11) / 10, SoundVolume = 8 })
+			WACKYEFFECT({ Time = 25, EffectType = "Wave", Size = VT(0.3, 0, 0.3), Size2 = VT(2, 0.5, 2), Transparency = 0, Transparency2 = 1, CFrame = CF(endPos, Hole.Position) * ANGLES(RAD(-90), 0, 0), RotationY = -5, Color = C3(2, 2, 0.4), SoundID = 541909814, SoundPitch = MRANDOM(8, 11) / 10, SoundVolume = 1 })
+			WACKYEFFECT({ Time = 25, EffectType = "Wave", Size = VT(0.3, 0, 0.3), Size2 = VT(2, 0.5, 2), Transparency = 0, Transparency2 = 1, CFrame = CF(endPos, Hole.Position) * ANGLES(RAD(-90), 0, 0), RotationY = 5, Color = C3(2, 2, 0.4), SoundID = 541909814, SoundPitch = MRANDOM(8, 11) / 10, SoundVolume = 1 })
+
+			for _ = 0, 0.3, 0.3 / Animation_Speed do
+				Swait()
+				if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * ANGLES(0, 0, RAD(45)), 0.5 / Animation_Speed) end
+				if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(0, 0, RAD(-45)), 0.5 / Animation_Speed) end
+				if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(0.5, 0.5, 2) * ANGLES(RAD(110), 0, RAD(45)) * RIGHTSHOULDERC0, 0.5 / Animation_Speed) end
+				if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(0, RAD(20), RAD(-20)) * LEFTSHOULDERC0, 0.5 / Animation_Speed) end
+				if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(0, RAD(75), 0) * ANGLES(RAD(-8), 0, 0), 0.15 / Animation_Speed) end
+				if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(0, RAD(-50), 0) * ANGLES(RAD(-8), 0, 0), 0.15 / Animation_Speed) end
+			end
+
+			ATTACK = false
+			Rooted = false
+		end
+
+		local keyConn = UserInputService.InputBegan:Connect(function(input, gp)
+			if gp then return end
+			local k = input.KeyCode
+			if k == Enum.KeyCode.Z then Shot()
+			elseif k == Enum.KeyCode.T then Taunt()
+			elseif k == Enum.KeyCode.L then Taunt2()
+			elseif k == Enum.KeyCode.Y then Taunt3()
+			elseif k == Enum.KeyCode.R then Taunt4()
+			elseif k == Enum.KeyCode.F then Taunt5()
+			elseif k == Enum.KeyCode.G then Taunt7()
+			elseif k == Enum.KeyCode.H then Taunt6()
+			end
+		end)
+
+		task.spawn(function()
+			while char.Parent and Humanoid.Parent do
+				Swait()
+				SINE += CHANGE
+
+				local vel = RootPart.AssemblyLinearVelocity
+				local hVel = (vel * VT(1, 0, 1)).Magnitude
+				local vVel = vel.Y
+				local hitFloor = Raycast(RootPart.Position, VT(0, -1, 0), 4, char)
+				local walkSpeedVal = 6 / math.max(0.2, Humanoid.WalkSpeed / 16)
+
+				TextLabel.Rotation = -2 + 2 * SIN(SINE / 20)
+				TextLabel.Position = UDim2.new(0.01 - 0.01 * SIN(SINE / 12), 0, 0.01 - 0.01 * SIN(SINE / 12), 0)
+
+				if ANIM == "Walk" and hVel > 1 then
+					if RootJoint then RootJoint.C1 = Clerp(RootJoint.C1, ROOTC0 * CF(0, 0, -0.15 * COS(SINE / (walkSpeedVal / 2))) * ANGLES(0, RAD(-RootPart.RotVelocity.Y / 75), 0), 2 * (Humanoid.WalkSpeed / 16) / Animation_Speed) end
+					if Neck then Neck.C1 = Clerp(Neck.C1, CF(0, -0.5, 0) * ANGLES(RAD(-90), 0, RAD(180)) * ANGLES(RAD(2.5 * SIN(SINE / (walkSpeedVal / 2))), 0, RAD(-Head.RotVelocity.Y / 30)), 0.2 * (Humanoid.WalkSpeed / 16) / Animation_Speed) end
+					if RightHip and RightLeg then RightHip.C1 = Clerp(RightHip.C1, CF(0.5, 0.875 - 0.125 * SIN(SINE / walkSpeedVal) - 0.15 * COS(SINE / (walkSpeedVal * 2)), -0.125 * COS(SINE / walkSpeedVal) + 0.2 + 0.2 * COS(SINE / walkSpeedVal)) * ANGLES(0, RAD(90), 0) * ANGLES(RAD(-RightLeg.RotVelocity.Y / 75), 0, RAD(76 * COS(SINE / walkSpeedVal))), 0.2 * (Humanoid.WalkSpeed / 16) / Animation_Speed) end
+					if LeftHip and LeftLeg then LeftHip.C1 = Clerp(LeftHip.C1, CF(-0.5, 0.875 + 0.125 * SIN(SINE / walkSpeedVal) - 0.15 * COS(SINE / (walkSpeedVal * 2)), 0.125 * COS(SINE / walkSpeedVal) + 0.2 - 0.2 * COS(SINE / walkSpeedVal)) * ANGLES(0, RAD(-90), 0) * ANGLES(RAD(LeftLeg.RotVelocity.Y / 75), 0, RAD(76 * COS(SINE / walkSpeedVal))), 0.2 * (Humanoid.WalkSpeed / 16) / Animation_Speed) end
+				else
+					if RootJoint then RootJoint.C1 = Clerp(RootJoint.C1, ROOTC0, 0.2 / Animation_Speed) end
+					if Neck then Neck.C1 = Clerp(Neck.C1, CF(0, -0.5, 0) * ANGLES(RAD(-90), 0, RAD(180)), 0.2 / Animation_Speed) end
+					if RightHip then RightHip.C1 = Clerp(RightHip.C1, CF(0.5, 1, 0) * ANGLES(0, RAD(90), 0), 0.2 / Animation_Speed) end
+					if LeftHip then LeftHip.C1 = Clerp(LeftHip.C1, CF(-0.5, 1, 0) * ANGLES(0, RAD(-90), 0), 0.2 / Animation_Speed) end
+				end
+
+				if vVel > 1 and not hitFloor then
+					ANIM = "Jump"
+					if not ATTACK then
+						if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0, 0.2 / Animation_Speed) end
+						if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(-20), 0, 0), 0.2 / Animation_Speed) end
+						if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.55, 0.5, 0.5) * ANGLES(RAD(250), RAD(20), RAD(-80)) * RIGHTSHOULDERC0, 0.15 / Animation_Speed) end
+						if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(RAD(-40), 0, RAD(-20)) * LEFTSHOULDERC0, 0.2 / Animation_Speed) end
+						if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1, -0.3) * ANGLES(0, RAD(90), 0) * ANGLES(RAD(-5), 0, RAD(-20)), 0.2 / Animation_Speed) end
+						if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1, -0.3) * ANGLES(0, RAD(-90), 0) * ANGLES(RAD(-5), 0, RAD(20)), 0.2 / Animation_Speed) end
+					end
+				elseif vVel < -1 and not hitFloor then
+					ANIM = "Fall"
+					if not ATTACK then
+						if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0, 0.2 / Animation_Speed) end
+						if Neck then Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(20), 0, 0), 0.2 / Animation_Speed) end
+						if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.55, 0.5, 0.5) * ANGLES(RAD(250), RAD(20), RAD(-80)) * RIGHTSHOULDERC0, 0.15 / Animation_Speed) end
+						if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(0, 0, RAD(-60)) * LEFTSHOULDERC0, 0.2 / Animation_Speed) end
+						if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1, 0) * ANGLES(0, RAD(90), 0) * ANGLES(0, 0, RAD(20)), 0.2 / Animation_Speed) end
+						if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1, 0) * ANGLES(0, RAD(-90), 0) * ANGLES(0, 0, RAD(10)), 0.2 / Animation_Speed) end
+					end
+				elseif hVel < 1 and hitFloor then
+					ANIM = "Idle"
+					if not ATTACK then
+						if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * CF(0, 0, 0.05 * COS(SINE / 12)) * ANGLES(0, 0, RAD(45)), 0.15 / Animation_Speed) end
+						if Neck then
+							if MRANDOM(1, 30) == 10 then
+								Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(MRANDOM(-25, 25) - 4 * COS(SINE / 12)), RAD(MRANDOM(-25, 25)), RAD(-45)), 1.5 / Animation_Speed)
+							else
+								Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(-2.5 * SIN(SINE / 12)), 0, RAD(-45)), 0.15 / Animation_Speed)
+							end
+						end
+						if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.55, 0.5, 0.5) * ANGLES(RAD(250), RAD(20), RAD(-80)) * RIGHTSHOULDERC0, 0.15 / Animation_Speed) end
+						if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(0, RAD(20), RAD(-20)) * LEFTSHOULDERC0, 0.5 / Animation_Speed) end
+						if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(0, RAD(75), 0) * ANGLES(RAD(-8), 0, 0), 0.15 / Animation_Speed) end
+						if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1 - 0.05 * COS(SINE / 12), -0.01) * ANGLES(0, RAD(-50), 0) * ANGLES(RAD(-8), 0, 0), 0.15 / Animation_Speed) end
+					end
+				elseif hVel > 1 and hitFloor then
+					ANIM = "Walk"
+					if not ATTACK then
+						if RootJoint then RootJoint.C0 = Clerp(RootJoint.C0, ROOTC0 * CF(0, 0, -0.1) * ANGLES(RAD(5), 0, 0), 0.15 / Animation_Speed) end
+						if Neck then
+							if MRANDOM(1, 30) == 10 then
+								Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(MRANDOM(-25, 25) - 4 * COS(SINE / 12)), RAD(MRANDOM(-25, 25)), 0), 1.5 / Animation_Speed)
+							else
+								Neck.C0 = Clerp(Neck.C0, NECKC0 * ANGLES(RAD(5 - 8 * SIN(SINE / (walkSpeedVal / 2))), 0, 0), 0.15 / Animation_Speed)
+							end
+						end
+						if RightShoulder then RightShoulder.C0 = Clerp(RightShoulder.C0, CF(1.55, 0.5, 0.5) * ANGLES(RAD(250), RAD(20), RAD(-80)) * RIGHTSHOULDERC0, 0.15 / Animation_Speed) end
+						if LeftShoulder then LeftShoulder.C0 = Clerp(LeftShoulder.C0, CF(-1.5, 0.5, 0) * ANGLES(RAD(-60 * COS(SINE / walkSpeedVal)), 0, RAD(-5)) * LEFTSHOULDERC0, 0.35 / Animation_Speed) end
+						if RightHip then RightHip.C0 = Clerp(RightHip.C0, CF(1, -1, 0) * ANGLES(0, RAD(90), 0) * ANGLES(0, 0, RAD(-15)), 2 / Animation_Speed) end
+						if LeftHip then LeftHip.C0 = Clerp(LeftHip.C0, CF(-1, -1, 0) * ANGLES(0, RAD(-90), 0) * ANGLES(0, 0, RAD(15)), 2 / Animation_Speed) end
+					end
+				end
+
+				Humanoid.WalkSpeed = Rooted and 0 or Speed
+			end
+
+			hbConn:Disconnect()
+			keyConn:Disconnect()
+			if bgMusic then bgMusic:Destroy() end
+		end)
+
+		notify("Hotline FE", "FE Hotline XD.", 3)
+	end
+
+	if Player.Character then
+		setupCharacter(Player.Character)
+	end
+
+	Player.CharacterAdded:Connect(function(newChar)
+		task.wait(0.2)
+		setupCharacter(newChar)
+	end)
+end
+
+local okFetch, sourceOrErr = fetchRemoteCode(RAW_URL)
+if not okFetch then
+	notify("Hotline Local", "No se pudo leer el raw de Pastebin.", 4)
+	return
+end
+
+buildLocalRunner(sourceOrErr)
